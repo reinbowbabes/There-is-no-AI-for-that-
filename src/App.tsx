@@ -44,7 +44,7 @@ export default function App() {
       <header className="max-w-[1200px] w-full mx-auto px-5 sm:px-8 pt-12 pb-8 sm:pt-16 sm:pb-10">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#635649]">
-            ARCHIVE VOL. 01 — ZERO GENERATIVE AI
+            ARCHIVE VOL. 02 — ZERO GENERATIVE AI
           </p>
           <div className="font-mono text-xs uppercase tracking-wider text-[#6B5B2A] bg-[#EAE0D0] border border-[#CDBFA9] px-3 py-1 rounded-sm tabular-nums">
             {TOOLS.length} TOOLS INDEXED
