@@ -1,5 +1,5 @@
-import {ArrowLeft, Search, X} from 'lucide-react';
-import {useMemo, useState} from 'react';
+import {ArrowLeft, ArrowRight, Search, X} from 'lucide-react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {Footer} from '../components/Footer.tsx';
 import {AppLink} from '../components/NavigationContext.tsx';
 import {ToolCard} from '../components/ToolCard.tsx';
@@ -10,17 +10,32 @@ import {
   getCategoryPath,
 } from '../lib/routes.ts';
 
+const FOLIO_SIZE = 25;
+
 interface CategoryArchivePageProps {
   category: ToolCategory;
 }
 
+function pad3(value: number): string {
+  return String(value).padStart(3, '0');
+}
+
 export function CategoryArchivePage({category}: CategoryArchivePageProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentFolio, setCurrentFolio] = useState(1);
+  const gridTopRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setSearchQuery('');
+    setCurrentFolio(1);
+  }, [category]);
 
   const categoryTools = useMemo(
     () => TOOLS.filter((tool) => tool.category === category),
     [category],
   );
+
+  const isSearching = searchQuery.trim().length > 0;
 
   const filteredTools = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -35,6 +50,26 @@ export function CategoryArchivePage({category}: CategoryArchivePageProps) {
         tool.note.toLowerCase().includes(normalizedQuery),
     );
   }, [categoryTools, searchQuery]);
+
+  const totalFolios = Math.max(1, Math.ceil(filteredTools.length / FOLIO_SIZE));
+  const safeFolio = Math.min(Math.max(1, currentFolio), totalFolios);
+
+  const displayedTools = useMemo(() => {
+    if (isSearching || totalFolios <= 1) {
+      return filteredTools;
+    }
+    const startIdx = (safeFolio - 1) * FOLIO_SIZE;
+    return filteredTools.slice(startIdx, startIdx + FOLIO_SIZE);
+  }, [filteredTools, isSearching, safeFolio, totalFolios]);
+
+  const handleFolioSelect = (folioNumber: number) => {
+    const clamped = Math.min(Math.max(1, folioNumber), totalFolios);
+    setCurrentFolio(clamped);
+    gridTopRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  };
+
+  const rangeStart = (safeFolio - 1) * FOLIO_SIZE + 1;
+  const rangeEnd = Math.min(safeFolio * FOLIO_SIZE, filteredTools.length);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4ECE1] text-[#261E18]">
@@ -127,29 +162,79 @@ export function CategoryArchivePage({category}: CategoryArchivePageProps) {
 
       {/* Category Tools Grid */}
       <main className="flex-1 max-w-[1200px] w-full mx-auto px-5 sm:px-8 py-8 sm:py-10">
-        {filteredTools.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-            {filteredTools.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} />
-            ))}
-          </div>
-        ) : (
-          <div className="bg-[#EAE0D0] border border-[#CDBFA9] rounded-sm px-6 py-14 text-center max-w-lg mx-auto my-8">
-            <p className="font-mono text-xs uppercase tracking-wider text-[#A64B2A] mb-2">
-              NO MATCHING ENTRIES
-            </p>
-            <h2 className="font-serif text-2xl font-bold text-[#261E18] mb-2">
-              No tools in {category} match that query
-            </h2>
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="mt-4 px-4 py-2 bg-[#A64B2A] text-[#F4ECE1] font-sans text-sm font-medium rounded-sm hover:bg-[#8E3E22] transition-colors duration-150 cursor-pointer"
+        <div ref={gridTopRef} className="scroll-mt-28">
+          {isSearching && (
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-[#CDBFA9]/60">
+              <p className="font-mono text-xs uppercase tracking-wider text-[#635649] tabular-nums">
+                Showing {filteredTools.length} matches in {category} ({TOOLS.length} total
+                indexed)
+              </p>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="font-mono text-xs uppercase tracking-wider text-[#A64B2A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A64B2A] rounded-xs cursor-pointer"
+              >
+                Clear search
+              </button>
+            </div>
+          )}
+
+          {displayedTools.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+              {displayedTools.map((tool) => (
+                <ToolCard key={tool.id} tool={tool} />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-[#EAE0D0] border border-[#CDBFA9] rounded-sm px-6 py-14 text-center max-w-lg mx-auto my-8">
+              <p className="font-mono text-xs uppercase tracking-wider text-[#A64B2A] mb-2">
+                NO MATCHING ENTRIES
+              </p>
+              <h2 className="font-serif text-2xl font-bold text-[#261E18] mb-2">
+                No tools in {category} match that query
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="mt-4 px-4 py-2 bg-[#A64B2A] text-[#F4ECE1] font-sans text-sm font-medium rounded-sm hover:bg-[#8E3E22] transition-colors duration-150 cursor-pointer"
+              >
+                Show all {categoryTools.length} tools in {category}
+              </button>
+            </div>
+          )}
+
+          {!isSearching && totalFolios > 1 && (
+            <nav
+              aria-label="Category folio pagination"
+              className="mt-10 pt-6 border-t border-[#CDBFA9] flex flex-col sm:flex-row items-center justify-between gap-4"
             >
-              Show all {categoryTools.length} tools in {category}
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                onClick={() => handleFolioSelect(safeFolio - 1)}
+                disabled={safeFolio <= 1}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#EAE0D0] border border-[#CDBFA9] rounded-sm font-mono text-xs uppercase tracking-wider text-[#261E18] hover:border-[#A64B2A] hover:text-[#A64B2A] disabled:opacity-40 disabled:pointer-events-none transition-colors duration-150 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Previous Folio</span>
+              </button>
+
+              <p className="font-mono text-xs uppercase tracking-wider text-[#635649] tabular-nums text-center">
+                Folio {safeFolio} of {totalFolios} · Showing #{pad3(rangeStart)}–
+                {pad3(rangeEnd)} of {filteredTools.length}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => handleFolioSelect(safeFolio + 1)}
+                disabled={safeFolio >= totalFolios}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#EAE0D0] border border-[#CDBFA9] rounded-sm font-mono text-xs uppercase tracking-wider text-[#261E18] hover:border-[#A64B2A] hover:text-[#A64B2A] disabled:opacity-40 disabled:pointer-events-none transition-colors duration-150 cursor-pointer"
+              >
+                <span>Next Folio</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </nav>
+          )}
+        </div>
       </main>
 
       <Footer />

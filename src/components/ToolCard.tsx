@@ -5,16 +5,24 @@ import {AppLink} from './NavigationContext.tsx';
 
 interface ToolCardProps {
   tool: ToolEntry;
+  isHighlighted?: boolean;
 }
 
-export function ToolCard({tool}: ToolCardProps) {
+export function ToolCard({tool, isHighlighted = false}: ToolCardProps) {
   const formattedIndex = `#${String(tool.id).padStart(2, '0')}`;
   const isPendingUrl = !tool.url || tool.url === '#coming-soon';
   const toolPath = getToolPath(tool);
   const categoryPath = getCategoryPath(tool.category);
 
   return (
-    <article className="group flex flex-col justify-between bg-[#EAE0D0] border border-[#CDBFA9] hover:border-[#A64B2A] rounded-sm p-6 transition-colors duration-200">
+    <article
+      id={`tool-card-${tool.id}`}
+      className={`group flex flex-col justify-between bg-[#EAE0D0] border rounded-sm p-6 scroll-mt-32 transition-[border-color,box-shadow] duration-200 ${
+        isHighlighted
+          ? 'border-[#A64B2A] ring-2 ring-[#A64B2A]/35'
+          : 'border-[#CDBFA9] hover:border-[#A64B2A]'
+      }`}
+    >
       <div>
         {/* Top Row: Monospace Index Number + Category Stamp */}
         <div className="flex items-center justify-between gap-3 mb-4">
